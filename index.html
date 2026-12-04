@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz – Inclusão de Mães Atípicas no Mercado de Trabalho</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <style>
+    :root {
+      --bg-main: #fdf8ff;
+      --card-bg: #ffffff;
+      --purple-primary: #8b5cf6;
+      --purple-dark: #6d28d9;
+      --purple-light: #ede9fe;
+      --pink-primary: #ec4899;
+      --pink-dark: #be185d;
+      --pink-light: #fce7f3;
+      --green-correct: #22c55e;
+      --green-dark: #15803d;
+      --green-bg: #dcfce7;
+      --red-wrong: #ef4444;
+      --red-dark: #b91c1c;
+      --red-bg: #fee2e2;
+      --text-main: #1f2937;
+      --text-muted: #6b7280;
+      --border-neutral: #e5e7eb;
+      --shadow-neutral: #d1d5db;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Nunito', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: linear-gradient(135deg, #fdf4ff 0%, #f3e8ff 50%, #fce7f3 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      color: var(--text-main);
+      overflow-x: hidden;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 680px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16px 20px 24px;
+    }
+
+    /* TOP BAR */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 8px 0 16px;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 18px;
+      background-color: #e9d5ff;
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.06);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--purple-primary), var(--pink-primary));
+      border-radius: 999px;
+      transition: width 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+      position: relative;
+    }
+
+    .progress-fill::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 10px;
+      right: 10px;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.4);
+      border-radius: 999px;
+    }
+
+    /* PUZZLE HEART WIDGET */
+    .puzzle-widget {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: white;
+      padding: 6px 12px;
+      border-radius: 20px;
+      border: 2px solid #e9d5ff;
+      box-shadow: 0 3px 0 #e9d5ff;
+    }
+
+    .puzzle-count {
+      font-weight: 900;
+      font-size: 1rem;
+      color: var(--pink-dark);
+    }
+
+    .heart-svg {
+      width: 38px;
+      height: 36px;
+      overflow: visible;
+    }
+
+    .heart-piece {
+      fill: #f3e8ff;
+      stroke: #d8b4fe;
+      stroke-width: 1.5;
+      transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform-origin: center;
+    }
+
+    .heart-piece.unlocked {
+      stroke: #ffffff;
+      stroke-width: 1.5;
+      filter: drop-shadow(0 2px 4px rgba(236, 72, 153, 0.35));
+    }
+
+    .heart-piece[data-piece="1"].unlocked { fill: #f472b6; }
+    .heart-piece[data-piece="2"].unlocked { fill: #c084fc; }
+    .heart-piece[data-piece="3"].unlocked { fill: #fb7185; }
+    .heart-piece[data-piece="4"].unlocked { fill: #a855f7; }
+    .heart-piece[data-piece="5"].unlocked { fill: #ec4899; }
+
+    @keyframes piecePop {
+      0% { transform: scale(0.5); opacity: 0.4; }
+      60% { transform: scale(1.22); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .piece-pop {
+      animation: piecePop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* SCREENS */
+    .screen {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      justify-content: center;
+      animation: fadeIn 0.4s ease;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* START SCREEN */
+    .welcome-card {
+      background: white;
+      border-radius: 28px;
+      padding: 32px 24px;
+      text-align: center;
+      border: 2px solid #f3e8ff;
+      box-shadow: 0 8px 0 #e9d5ff;
+    }
+
+    .badge-tulip {
+      display: inline-block;
+      background: var(--pink-light);
+      color: var(--pink-dark);
+      font-weight: 800;
+      font-size: 0.85rem;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+      letter-spacing: 0.3px;
+    }
+
+    .welcome-card h1 {
+      font-size: 1.65rem;
+      font-weight: 900;
+      color: var(--purple-dark);
+      line-height: 1.25;
+      margin-bottom: 12px;
+    }
+
+    .welcome-card p {
+      font-size: 1.05rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+      margin-bottom: 20px;
+      font-weight: 600;
+    }
+
+    .mascot-hero {
+      width: 150px;
+      height: 150px;
+      margin: 0 auto 16px;
+      animation: floatMascot 3s ease-in-out infinite;
+    }
+
+    @keyframes floatMascot {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+
+    .puzzle-preview-box {
+      background: #faf5ff;
+      border: 2px dashed #d8b4fe;
+      border-radius: 18px;
+      padding: 12px 16px;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--purple-dark);
+    }
+
+    /* MASCOT + SPEECH BUBBLE IN QUIZ */
+    .mascot-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .mascot-avatar {
+      width: 96px;
+      height: 96px;
+      flex-shrink: 0;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .mascot-avatar.bounce {
+      animation: mascotBounce 0.6s ease;
+    }
+
+    .mascot-avatar.wobble {
+      animation: mascotWobble 0.5s ease;
+    }
+
+    @keyframes mascotBounce {
+      0%, 100% { transform: translateY(0) scale(1); }
+      40% { transform: translateY(-14px) scale(1.06); }
+      70% { transform: translateY(-4px) scale(0.98); }
+    }
+
+    @keyframes mascotWobble {
+      0%, 100% { transform: rotate(0deg); }
+      25% { transform: rotate(-6deg); }
+      75% { transform: rotate(6deg); }
+    }
+
+    .speech-bubble {
+      position: relative;
+      background: white;
+      border: 2px solid #e9d5ff;
+      border-radius: 22px;
+      padding: 16px 20px;
+      box-shadow: 0 4px 0 #e9d5ff;
+      flex: 1;
+    }
+
+    .speech-bubble::before {
+      content: '';
+      position: absolute;
+      left: -12px;
+      top: 50%;
+      transform: translateY(-50%);
+      border-width: 10px 12px 10px 0;
+      border-style: solid;
+      border-color: transparent #e9d5ff transparent transparent;
+    }
+
+    .speech-bubble::after {
+      content: '';
+      position: absolute;
+      left: -9px;
+      top: 50%;
+      transform: translateY(-50%);
+      border-width: 8px 10px 8px 0;
+      border-style: solid;
+      border-color: transparent #ffffff transparent transparent;
+    }
+
+    .question-tag {
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--pink-primary);
+      letter-spacing: 0.6px;
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    .question-text {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.4;
+    }
+
+    /* OPTIONS */
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .option-btn {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+      background: white;
+      border: 2px solid var(--border-neutral);
+      border-bottom-width: 5px;
+      border-radius: 18px;
+      padding: 14px 18px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .option-btn:hover:not(:disabled) {
+      background: #faf5ff;
+      border-color: #d8b4fe;
+    }
+
+    .option-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      border-bottom-width: 3px;
+    }
+
+    .option-btn.selected {
+      background: var(--purple-light);
+      border-color: var(--purple-primary);
+      color: var(--purple-dark);
+    }
+
+    .option-btn.correct {
+      background: var(--green-bg);
+      border-color: var(--green-correct);
+      color: var(--green-dark);
+    }
+
+    .option-btn.wrong {
+      background: var(--red-bg);
+      border-color: var(--red-wrong);
+      color: var(--red-dark);
+    }
+
+    .option-btn:disabled {
+      cursor: default;
+    }
+
+    .option-letter {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 2px solid var(--border-neutral);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 0.95rem;
+      flex-shrink: 0;
+      background: #f9fafb;
+      color: var(--text-muted);
+      transition: all 0.15s ease;
+    }
+
+    .option-btn.selected .option-letter {
+      border-color: var(--purple-primary);
+      background: var(--purple-primary);
+      color: white;
+    }
+
+    .option-btn.correct .option-letter {
+      border-color: var(--green-correct);
+      background: var(--green-correct);
+      color: white;
+    }
+
+    .option-btn.wrong .option-letter {
+      border-color: var(--red-wrong);
+      background: var(--red-wrong);
+      color: white;
+    }
+
+    /* ACTION BUTTONS */
+    .btn-3d {
+      width: 100%;
+      padding: 16px 24px;
+      border: none;
+      border-radius: 18px;
+      font-size: 1.08rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #9333ea 0%, #7e22ce 100%);
+      color: white;
+      box-shadow: 0 5px 0 #581c87;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.06);
+    }
+
+    .btn-primary:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #581c87;
+    }
+
+    .btn-primary:disabled {
+      background: #e5e7eb;
+      color: #9ca3af;
+      box-shadow: 0 5px 0 #d1d5db;
+      cursor: not-allowed;
+    }
+
+    .btn-success {
+      background: var(--green-correct);
+      color: white;
+      box-shadow: 0 5px 0 var(--green-dark);
+    }
+
+    .btn-success:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 var(--green-dark);
+    }
+
+    .btn-danger {
+      background: var(--red-wrong);
+      color: white;
+      box-shadow: 0 5px 0 var(--red-dark);
+    }
+
+    .btn-danger:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 var(--red-dark);
+    }
+
+    /* FEEDBACK DRAWER */
+    .feedback-banner {
+      display: none;
+      border-radius: 22px;
+      padding: 18px 20px;
+      margin-top: 8px;
+      animation: slideUp 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .feedback-banner.show {
+      display: block;
+    }
+
+    .feedback-banner.is-correct {
+      background: var(--green-bg);
+      border: 2px solid #86efac;
+      color: var(--green-dark);
+    }
+
+    .feedback-banner.is-wrong {
+      background: var(--red-bg);
+      border: 2px solid #fca5a5;
+      color: var(--red-dark);
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .feedback-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.15rem;
+      font-weight: 900;
+      margin-bottom: 6px;
+    }
+
+    .piece-reward-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: white;
+      color: var(--pink-dark);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    }
+
+    .feedback-explanation {
+      font-size: 0.96rem;
+      font-weight: 700;
+      line-height: 1.45;
+      margin-bottom: 14px;
+      opacity: 0.95;
+    }
+
+    /* FINAL SCREEN */
+    .final-card {
+      background: white;
+      border-radius: 28px;
+      padding: 28px 24px;
+      text-align: center;
+      border: 2px solid #f3e8ff;
+      box-shadow: 0 8px 0 #e9d5ff;
+    }
+
+    .final-heart-container {
+      width: 150px;
+      height: 140px;
+      margin: 8px auto 16px;
+      position: relative;
+    }
+
+    .final-heart-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .score-pill {
+      display: inline-block;
+      background: var(--purple-light);
+      color: var(--purple-dark);
+      font-weight: 900;
+      font-size: 1rem;
+      padding: 8px 18px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    .final-card h2 {
+      font-size: 1.55rem;
+      font-weight: 900;
+      color: var(--purple-dark);
+      margin-bottom: 10px;
+    }
+
+    .final-reflection {
+      background: #fdf4ff;
+      border-left: 4px solid var(--pink-primary);
+      border-radius: 12px;
+      padding: 14px 16px;
+      text-align: left;
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.5;
+      margin: 16px 0;
+    }
+
+    .pot-signature {
+      font-weight: 900;
+      color: var(--purple-primary);
+      font-size: 1rem;
+      margin-bottom: 20px;
+    }
+
+    .final-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn-share {
+      background: linear-gradient(180deg, #ec4899 0%, #db2777 100%);
+      color: white;
+      box-shadow: 0 5px 0 #9d174d;
+    }
+
+    .btn-outline {
+      background: white;
+      color: var(--purple-dark);
+      border: 2px solid #d8b4fe;
+      box-shadow: 0 4px 0 #e9d5ff;
+    }
+
+    /* FOOTER */
+    .footer-note {
+      text-align: center;
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--purple-dark);
+      opacity: 0.85;
+      padding-top: 12px;
+    }
+
+    @media (max-width: 480px) {
+      .welcome-card h1 { font-size: 1.4rem; }
+      .mascot-avatar { width: 80px; height: 80px; }
+      .question-text { font-size: 1.05rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <!-- TOP PROGRESS & HEART PUZZLE -->
+    <header class="top-bar" id="topBar" style="visibility: hidden;">
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+
+      <div class="puzzle-widget" title="Quebra-cabeça do Coração">
+        <!-- 5-Piece Heart Puzzle SVG -->
+        <svg class="heart-svg" viewBox="0 0 100 92">
+          <!-- Piece 1: Top-Left Lobe -->
+          <path class="heart-piece" data-piece="1"
+            d="M50,26 C44,10 20,6 10,22 C4,32 6,44 14,52 L34,44 L50,26 Z" />
+          <!-- Piece 2: Top-Right Lobe -->
+          <path class="heart-piece" data-piece="2"
+            d="M50,26 L66,44 L86,52 C94,44 96,32 90,22 C80,6 56,10 50,26 Z" />
+          <!-- Piece 3: Center Diamond Core -->
+          <path class="heart-piece" data-piece="3"
+            d="M50,26 L66,44 L50,64 L34,44 Z" />
+          <!-- Piece 4: Bottom-Left Wing -->
+          <path class="heart-piece" data-piece="4"
+            d="M14,52 L34,44 L50,64 L50,86 C35,75 21,62 14,52 Z" />
+          <!-- Piece 5: Bottom-Right Wing -->
+          <path class="heart-piece" data-piece="5"
+            d="M86,52 C79,62 65,75 50,86 L50,64 L66,44 L86,52 Z" />
+        </svg>
+        <span class="puzzle-count"><span id="pieceCounter">0</span>/5</span>
+      </div>
+    </header>
+
+    <!-- SCREEN 1: WELCOME -->
+    <main class="screen active" id="startScreen">
+      <div class="welcome-card">
+        <span class="badge-tulip">🌷 INCLUSÃO & ACOLHIMENTO</span>
+
+        <!-- CUTE MASCOT SVG (MÃE ATÍPICA COM LAÇO NEURODIVERSIDADE/TULIPA) -->
+        <div class="mascot-hero">
+          <svg viewBox="0 0 200 200" width="100%" height="100%">
+            <!-- Soft Aura -->
+            <circle cx="100" cy="105" r="82" fill="#f3e8ff" />
+            <circle cx="100" cy="105" r="70" fill="#fce7f3" opacity="0.7" />
+            <!-- Back Hair -->
+            <path d="M45,95 C42,45 158,45 155,95 C158,140 145,165 130,168 L70,168 C55,165 42,140 45,95 Z" fill="#4c1d95" />
+            <!-- Hair Bun -->
+            <circle cx="100" cy="36" r="24" fill="#4c1d95" />
+            <!-- Ribbon / Infinity-Heart Bow on Bun -->
+            <path d="M84,38 C74,28 74,48 84,38 Z" fill="#ec4899" />
+            <path d="M116,38 C126,28 126,48 116,38 Z" fill="#8b5cf6" />
+            <circle cx="100" cy="38" r="6" fill="#fbbf24" />
+            <!-- Shoulders / Shirt -->
+            <path d="M52,175 C55,142 145,142 148,175 Z" fill="#a855f7" />
+            <!-- Heart on Shirt -->
+            <path d="M100,165 C94,158 86,162 92,169 L100,176 L108,169 C114,162 106,158 100,165 Z" fill="#fce7f3" />
+            <!-- Neck -->
+            <rect x="90" y="130" width="20" height="20" rx="8" fill="#fed7aa" />
+            <!-- Face -->
+            <circle cx="100" cy="98" r="42" fill="#ffedd5" />
+            <!-- Front Hair Bangs -->
+            <path d="M58,92 C60,55 140,55 142,92 C130,72 110,70 100,82 C90,70 70,72 58,92 Z" fill="#4c1d95" />
+            <!-- Glasses (Stylish & Warm) -->
+            <circle cx="83" cy="98" r="13" fill="rgba(255,255,255,0.45)" stroke="#ec4899" stroke-width="3.5" />
+            <circle cx="117" cy="98" r="13" fill="rgba(255,255,255,0.45)" stroke="#ec4899" stroke-width="3.5" />
+            <line x1="96" y1="98" x2="104" y2="98" stroke="#ec4899" stroke-width="3.5" />
+            <!-- Eyes -->
+            <circle cx="83" cy="98" r="4.5" fill="#1f2937" />
+            <circle cx="84.5" cy="96.5" r="1.5" fill="#ffffff" />
+            <circle cx="117" cy="98" r="4.5" fill="#1f2937" />
+            <circle cx="118.5" cy="96.5" r="1.5" fill="#ffffff" />
+            <!-- Rosy Cheeks -->
+            <ellipse cx="73" cy="111" rx="6" ry="3.5" fill="#f472b6" opacity="0.55" />
+            <ellipse cx="127" cy="111" rx="6" ry="3.5" fill="#f472b6" opacity="0.55" />
+            <!-- Warm Smile -->
+            <path d="M91,114 Q100,124 109,114" fill="none" stroke="#9d174d" stroke-width="3.5" stroke-linecap="round" />
+            <!-- Floating Tulip Icon -->
+            <g transform="translate(148, 118) rotate(12)">
+              <line x1="10" y1="16" x2="10" y2="36" stroke="#22c55e" stroke-width="3" stroke-linecap="round" />
+              <path d="M10,28 Q2,22 4,16 Q10,20 10,28" fill="#22c55e" />
+              <path d="M3,8 C3,18 17,18 17,8 L14,2 L10,6 L6,2 Z" fill="#ec4899" />
+            </g>
+          </svg>
+        </div>
+
+        <h1>QUIZ – INCLUSÃO DE MÃES ATÍPICAS NO MERCADO DE TRABALHO</h1>
+        <p>Vamos testar nossos conhecimentos? 😊<br>
+        Responda às perguntas e participe dessa reflexão sobre inclusão, acolhimento e saúde mental no ambiente de trabalho!</p>
+
+        <div class="puzzle-preview-box">
+          <span>🧩</span>
+          <span>Acerte cada pergunta para conquistar as <strong>5 peças</strong> do quebra-cabeça de coração!</span>
+        </div>
+
+        <button class="btn-3d btn-primary" onclick="startQuiz()">Começar o Quiz 🚀</button>
+      </div>
+    </main>
+
+    <!-- SCREEN 2: QUIZ -->
+    <section class="screen" id="quizScreen">
+      <div>
+        <!-- Mascot & Question Bubble -->
+        <div class="mascot-row">
+          <div class="mascot-avatar" id="quizMascot">
+            <!-- Dynamic Mascot SVG -->
+            <svg viewBox="0 0 200 200" width="100%" height="100%">
+              <circle cx="100" cy="105" r="85" fill="#ffffff" stroke="#e9d5ff" stroke-width="6" />
+              <path d="M45,95 C42,45 158,45 155,95 C158,140 145,165 130,168 L70,168 C55,165 42,140 45,95 Z" fill="#4c1d95" />
+              <circle cx="100" cy="36" r="24" fill="#4c1d95" />
+              <path d="M84,38 C74,28 74,48 84,38 Z" fill="#ec4899" />
+              <path d="M116,38 C126,28 126,48 116,38 Z" fill="#8b5cf6" />
+              <circle cx="100" cy="38" r="6" fill="#fbbf24" />
+              <path d="M52,175 C55,142 145,142 148,175 Z" fill="#a855f7" />
+              <rect x="90" y="130" width="20" height="20" rx="8" fill="#fed7aa" />
+              <circle cx="100" cy="98" r="42" fill="#ffedd5" />
+              <path d="M58,92 C60,55 140,55 142,92 C130,72 110,70 100,82 C90,70 70,72 58,92 Z" fill="#4c1d95" />
+              <circle cx="83" cy="98" r="13" fill="rgba(255,255,255,0.45)" stroke="#ec4899" stroke-width="3.5" />
+              <circle cx="117" cy="98" r="13" fill="rgba(255,255,255,0.45)" stroke="#ec4899" stroke-width="3.5" />
+              <line x1="96" y1="98" x2="104" y2="98" stroke="#ec4899" stroke-width="3.5" />
+              <circle cx="83" cy="98" r="4.5" fill="#1f2937" />
+              <circle cx="84.5" cy="96.5" r="1.5" fill="#ffffff" />
+              <circle cx="117" cy="98" r="4.5" fill="#1f2937" />
+              <circle cx="118.5" cy="96.5" r="1.5" fill="#ffffff" />
+              <ellipse cx="73" cy="111" rx="6" ry="3.5" fill="#f472b6" opacity="0.55" />
+              <ellipse cx="127" cy="111" rx="6" ry="3.5" fill="#f472b6" opacity="0.55" />
+              <!-- Mouth expression changes via JS -->
+              <path id="mascotMouth" d="M91,114 Q100,124 109,114" fill="none" stroke="#9d174d" stroke-width="3.5" stroke-linecap="round" />
+            </svg>
+          </div>
+
+          <div class="speech-bubble">
+            <span class="question-tag" id="questionTag">Pergunta 1 de 5</span>
+            <h2 class="question-text" id="questionText">Carregando...</h2>
+          </div>
+        </div>
+
+        <!-- Options -->
+        <div class="options-list" id="optionsContainer"></div>
+
+        <!-- Check Answer Button -->
+        <button class="btn-3d btn-primary" id="checkBtn" disabled onclick="checkAnswer()">Verificar Resposta</button>
+
+        <!-- Feedback Drawer -->
+        <div class="feedback-banner" id="feedbackBanner">
+          <div class="piece-reward-pill" id="pieceRewardPill" style="display: none;">
+            🧩 +1 Peça do Coração conquistada!
+          </div>
+          <div class="feedback-header" id="feedbackTitle"></div>
+          <p class="feedback-explanation" id="feedbackText"></p>
+          <button class="btn-3d" id="nextBtn" onclick="nextQuestion()">Continuar</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: FINAL RESULTS -->
+    <section class="screen" id="resultScreen">
+      <div class="final-card">
+        <span class="badge-tulip">🌷 REFLEXÃO CONCLUÍDA</span>
+
+        <!-- Completed / Progress Heart Puzzle Display -->
+        <div class="final-heart-container">
+          <svg class="final-heart-svg" viewBox="0 0 100 92" id="finalHeartSvg">
+            <path class="heart-piece" data-final-piece="1"
+              d="M50,26 C44,10 20,6 10,22 C4,32 6,44 14,52 L34,44 L50,26 Z" />
+            <path class="heart-piece" data-final-piece="2"
+              d="M50,26 L66,44 L86,52 C94,44 96,32 90,22 C80,6 56,10 50,26 Z" />
+            <path class="heart-piece" data-final-piece="3"
+              d="M50,26 L66,44 L50,64 L34,44 Z" />
+            <path class="heart-piece" data-final-piece="4"
+              d="M14,52 L34,44 L50,64 L50,86 C35,75 21,62 14,52 Z" />
+            <path class="heart-piece" data-final-piece="5"
+              d="M86,52 C79,62 65,75 50,86 L50,64 L66,44 L86,52 Z" />
+          </svg>
+        </div>
+
+        <div class="score-pill" id="finalScoreText">Você conquistou 5 de 5 peças!</div>
+        <h2 id="finalHeading">Coração Completo! 💜</h2>
+
+        <div class="final-reflection">
+          💬 <strong>Compartilhe suas respostas no grupo!</strong><br><br>
+          Mais do que acertar, queremos refletir: construir ambientes de trabalho inclusivos é uma responsabilidade coletiva.
+        </div>
+
+        <div class="pot-signature">💜 POT por pessoas, com propósito!</div>
+
+        <div class="final-actions">
+          <button class="btn-3d btn-share" id="copyResultBtn" onclick="copyShareResult()">📋 Copiar Resultado para o Grupo</button>
+          <button class="btn-3d btn-outline" onclick="restartQuiz()">🔄 Jogar Novamente</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer-note">
+      💜 POT por pessoas, com propósito!
+    </footer>
+  </div>
+
+  <script>
+    const questions = [
+      {
+        tag: "1️⃣ Múltipla Escolha",
+        question: "Qual é uma das principais dificuldades enfrentadas pelas mães atípicas no mercado de trabalho?",
+        options: [
+          { letter: "A", text: "Conciliar as responsabilidades de cuidado com horários rígidos de trabalho." },
+          { letter: "B", text: "Ter muitas oportunidades de lazer." },
+          { letter: "C", text: "Não precisar de apoio profissional." },
+          { letter: "D", text: "Ter facilidade para conciliar todas as atividades." }
+        ],
+        correctIndex: 0,
+        explanation: "A rotina de terapias, consultas e cuidados contínuos exige flexibilidade que jornadas rígidas muitas vezes não oferecem."
+      },
+      {
+        tag: "2️⃣ Múltipla Escolha",
+        question: "Quais práticas podem contribuir para a inclusão e a permanência das mães atípicas nas empresas?",
+        options: [
+          { letter: "A", text: "Horários flexíveis e trabalho híbrido." },
+          { letter: "B", text: "Capacitação de gestores para uma liderança empática." },
+          { letter: "C", text: "Grupos de afinidade e redes de apoio." },
+          { letter: "D", text: "Todas as alternativas anteriores." }
+        ],
+        correctIndex: 3,
+        explanation: "A inclusão efetiva combina flexibilidade na jornada, lideranças preparadas e redes de acolhimento dentro da organização."
+      },
+      {
+        tag: "3️⃣ Verdadeiro ou Falso?",
+        question: "A atualização da NR-1, com vigência a partir de 2026, inclui os fatores de riscos psicossociais relacionados ao trabalho no gerenciamento de riscos ocupacionais.",
+        options: [
+          { letter: "V", text: "Verdadeiro" },
+          { letter: "F", text: "Falso" }
+        ],
+        correctIndex: 0,
+        explanation: "Verdadeiro! A atualização da NR-1 exige que as empresas identifiquem, avaliem e gerenciem riscos psicossociais no ambiente laboral."
+      },
+      {
+        tag: "4️⃣ Múltipla Escolha",
+        question: "Qual é o objetivo da Lei Brasileira de Inclusão (Lei nº 13.146/2015)?",
+        options: [
+          { letter: "A", text: "Restringir a participação das pessoas com deficiência no trabalho." },
+          { letter: "B", text: "Assegurar igualdade de oportunidades e combater a discriminação." },
+          { letter: "C", text: "Determinar que todas as empresas tenham a mesma jornada." },
+          { letter: "D", text: "Substituir as políticas de inclusão das empresas." }
+        ],
+        correctIndex: 1,
+        explanation: "O Estatuto da Pessoa com Deficiência garante condições de igualdade, acessibilidade e inclusão social e profissional."
+      },
+      {
+        tag: "5️⃣ Verdadeiro ou Falso?",
+        question: "O Projeto de Lei nº 2.697/2024 (PICMA), citado na cartilha, já é uma lei em vigor.",
+        options: [
+          { letter: "V", text: "Verdadeiro" },
+          { letter: "F", text: "Falso" }
+        ],
+        correctIndex: 1,
+        explanation: "Falso! Como Projeto de Lei (PL nº 2.697/2024), ele ainda está em tramitação legislativa e não é uma lei em vigor."
+      }
+    ];
+
+    let currentIdx = 0;
+    let selectedOption = null;
+    let score = 0;
+    let unlockedPieces = [];
+
+    // Gentle Web Audio API Chimes (no external audio files needed)
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playTone(type) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      if (type === 'correct') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(523.25, now); // C5
+        osc.frequency.setValueAtTime(659.25, now + 0.1); // E5
+        osc.frequency.setValueAtTime(783.99, now + 0.2); // G5
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+        osc.start(now);
+        osc.stop(now + 0.45);
+      } else {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(300, now);
+        osc.frequency.linearRampToValueAtTime(220, now + 0.28);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        osc.start(now);
+        osc.stop(now + 0.3);
+      }
+    }
+
+    function launchConfetti() {
+      if (typeof confetti === 'function') {
+        confetti({
+          particleCount: 75,
+          spread: 70,
+          origin: { y: 0.65 },
+          colors: ['#ec4899', '#8b5cf6', '#f472b6', '#fbbf24', '#22c55e']
+        });
+      }
+    }
+
+    function startQuiz() {
+      document.getElementById('startScreen').classList.remove('active');
+      document.getElementById('quizScreen').classList.add('active');
+      document.getElementById('topBar').style.visibility = 'visible';
+      currentIdx = 0;
+      score = 0;
+      unlockedPieces = [];
+      resetHeartUI();
+      renderQuestion();
+    }
+
+    function resetHeartUI() {
+      document.getElementById('pieceCounter').textContent = '0';
+      document.querySelectorAll('.heart-piece').forEach(p => {
+        p.classList.remove('unlocked', 'piece-pop');
+      });
+    }
+
+    function renderQuestion() {
+      const q = questions[currentIdx];
+      selectedOption = null;
+
+      // Update progress bar
+      const progressPct = (currentIdx / questions.length) * 100;
+      document.getElementById('progressFill').style.width = `${progressPct}%`;
+
+      // Reset Mascot
+      const mascot = document.getElementById('quizMascot');
+      mascot.classList.remove('bounce', 'wobble');
+      document.getElementById('mascotMouth').setAttribute('d', 'M91,114 Q100,124 109,114');
+
+      // Set question content
+      document.getElementById('questionTag').textContent = `${q.tag} • ${currentIdx + 1} de ${questions.length}`;
+      document.getElementById('questionText').textContent = q.question;
+
+      // Render options
+      const container = document.getElementById('optionsContainer');
+      container.innerHTML = '';
+      q.options.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.innerHTML = `
+          <span class="option-letter">${opt.letter}</span>
+          <span>${opt.text}</span>
+        `;
+        btn.onclick = () => selectOption(idx, btn);
+        container.appendChild(btn);
+      });
+
+      // Reset buttons & banner
+      const checkBtn = document.getElementById('checkBtn');
+      checkBtn.style.display = 'block';
+      checkBtn.disabled = true;
+
+      const banner = document.getElementById('feedbackBanner');
+      banner.classList.remove('show', 'is-correct', 'is-wrong');
+    }
+
+    function selectOption(index, btnElement) {
+      selectedOption = index;
+      document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+      btnElement.classList.add('selected');
+      document.getElementById('checkBtn').disabled = false;
+    }
+
+    function checkAnswer() {
+      if (selectedOption === null) return;
+
+      const q = questions[currentIdx];
+      const isCorrect = selectedOption === q.correctIndex;
+      const optionButtons = document.querySelectorAll('.option-btn');
+
+      // Disable all options and highlight correct/wrong
+      optionButtons.forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === q.correctIndex) {
+          btn.classList.remove('selected');
+          btn.classList.add('correct');
+        } else if (idx === selectedOption && !isCorrect) {
+          btn.classList.remove('selected');
+          btn.classList.add('wrong');
+        }
+      });
+
+      document.getElementById('checkBtn').style.display = 'none';
+
+      const banner = document.getElementById('feedbackBanner');
+      const title = document.getElementById('feedbackTitle');
+      const text = document.getElementById('feedbackText');
+      const nextBtn = document.getElementById('nextBtn');
+      const rewardPill = document.getElementById('pieceRewardPill');
+      const mascot = document.getElementById('quizMascot');
+      const mouth = document.getElementById('mascotMouth');
+
+      banner.classList.add('show');
+      nextBtn.textContent = currentIdx === questions.length - 1 ? 'Ver Resultado Final ✨' : 'Continuar';
+
+      if (isCorrect) {
+        score++;
+        const pieceNumber = score; // Unlock next sequential heart piece (1..5)
+        unlockedPieces.push(pieceNumber);
+
+        // Unlock heart piece in top widget
+        const pieceEl = document.querySelector(`.heart-piece[data-piece="${pieceNumber}"]`);
+        if (pieceEl) {
+          pieceEl.classList.add('unlocked', 'piece-pop');
+        }
+        document.getElementById('pieceCounter').textContent = score;
+
+        // Celebration effects
+        playTone('correct');
+        launchConfetti();
+        mascot.classList.add('bounce');
+        mouth.setAttribute('d', 'M89,113 Q100,127 111,113');
+
+        banner.classList.add('is-correct');
+        rewardPill.style.display = 'inline-flex';
+        title.textContent = '🎉 Resposta Correta! Muito bem!';
+        text.textContent = q.explanation;
+        nextBtn.className = 'btn-3d btn-success';
+      } else {
+        playTone('wrong');
+        mascot.classList.add('wobble');
+        mouth.setAttribute('d', 'M92,120 Q100,113 108,120');
+
+        banner.classList.add('is-wrong');
+        rewardPill.style.display = 'none';
+        title.textContent = '💜 Quase lá! Vamos refletir juntos:';
+        text.textContent = q.explanation;
+        nextBtn.className = 'btn-3d btn-danger';
+      }
+
+      // Advance progress bar
+      const progressPct = ((currentIdx + 1) / questions.length) * 100;
+      document.getElementById('progressFill').style.width = `${progressPct}%`;
+    }
+
+    function nextQuestion() {
+      currentIdx++;
+      if (currentIdx < questions.length) {
+        renderQuestion();
+      } else {
+        showResults();
+      }
+    }
+
+    function showResults() {
+      document.getElementById('quizScreen').classList.remove('active');
+      document.getElementById('resultScreen').classList.add('active');
+
+      // Render final heart pieces
+      document.querySelectorAll('[data-final-piece]').forEach(el => {
+        const num = parseInt(el.getAttribute('data-final-piece'), 10);
+        el.classList.remove('unlocked', 'piece-pop');
+        if (num <= score) {
+          setTimeout(() => {
+            el.classList.add('unlocked', 'piece-pop');
+          }, num * 140);
+        }
+      });
+
+      document.getElementById('finalScoreText').textContent = `Você conquistou ${score} de ${questions.length} peças do coração!`;
+
+      const heading = document.getElementById('finalHeading');
+      if (score === 5) {
+        heading.textContent = 'Parabéns! Coração Completo! 💖';
+        launchConfetti();
+        setTimeout(launchConfetti, 500);
+      } else if (score >= 3) {
+        heading.textContent = 'Ótima participação! 🌸';
+        launchConfetti();
+      } else {
+        heading.textContent = 'Obrigada por refletir com a gente! 💜';
+      }
+    }
+
+    function copyShareResult() {
+      const hearts = '💜'.repeat(score) + '🤍'.repeat(questions.length - score);
+      const shareText = `🌷 QUIZ – INCLUSÃO DE MÃES ATÍPICAS NO MERCADO DE TRABALHO 🌷
+
+Conquistei ${score}/${questions.length} peças do quebra-cabeça de coração! 🧩💖
+${hearts}
+
+Construir ambientes de trabalho inclusivos é uma responsabilidade coletiva.
+💜 POT por pessoas, com propósito!`;
+
+      navigator.clipboard.writeText(shareText).then(() => {
+        const btn = document.getElementById('copyResultBtn');
+        const originalText = btn.textContent;
+        btn.textContent = '✅ Copiado! Agora é só colar no grupo!';
+        setTimeout(() => {
+          btn.textContent = originalText;
+        }, 3000);
+      });
+    }
+
+    function restartQuiz() {
+      document.getElementById('resultScreen').classList.remove('active');
+      startQuiz();
+    }
+  </script>
+</body>
+</html>
